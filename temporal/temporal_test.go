@@ -354,7 +354,7 @@ func TestImportManySmallFilesGoesThroughBatches(t *testing.T) {
 		t.Errorf("batches: spool=%d archive=%d; per-file: spool=%d archive=%d", batchSpools, batchChildren, perFileSpools, perFileChildren)
 	}
 	// A large file on the same card still gets its own workflow.
-	os.WriteFile(filepath.Join(card, "DCIM/100HASBL/A001_C001.braw"), make([]byte, batchBelow+1), 0o644) // DCIM card: only DCIM/ is scanned
+	os.WriteFile(filepath.Join(card, "DCIM/100HASBL/A001_C001.braw"), make([]byte, batchBelow+1), 0o644)
 	env = newEnv(t, f)
 	perFileChildren = 0
 	env.SetOnChildWorkflowStartedListener(func(info *workflow.Info, ctx workflow.Context, args converter.EncodedValues) {

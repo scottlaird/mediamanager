@@ -3,8 +3,10 @@
 //
 // A source is any directory. Two shapes are recognised: DCIM cards from
 // still-and-video cameras, and flat piles of clips from cinema cameras.
-// Shape only decides where the walk starts; every file is routed by its
-// own kind.
+// One card can be both, when it has been used in both sorts of camera, so
+// the whole source is walked either way. Shape only decides whether the
+// DCIM camera's housekeeping directories are skipped; every file is routed
+// by its own kind.
 package scan
 
 import (
@@ -26,7 +28,8 @@ const (
 	// Flat sources hold clips anywhere below the root, with proxies in a
 	// Proxy directory beside their originals.
 	Flat Shape = iota
-	// DCIM sources keep everything under DCIM/, as stills cameras do.
+	// DCIM sources have a DCIM directory, as stills cameras write. They may
+	// also hold clips outside it, laid out as on a Flat source.
 	DCIM
 )
 
@@ -101,45 +104,51 @@ type Result struct {
 // DetectShape reports DCIM when the root has a DCIM directory, matched
 // case-insensitively because FAT cards do not promise case.
 func DetectShape(root string) Shape {
-	if dcimDir(root) != "" {
+	if hasDCIM(root) {
 		return DCIM
 	}
 	return Flat
 }
 
-func dcimDir(root string) string {
+func hasDCIM(root string) bool {
 	entries, err := os.ReadDir(root)
 	if err != nil {
-		return ""
+		return false
 	}
 	for _, e := range entries {
 		if e.IsDir() && strings.EqualFold(e.Name(), "DCIM") {
-			return filepath.Join(root, e.Name())
+			return true
 		}
 	}
-	return ""
+	return false
+}
+
+// isHousekeeping reports whether a top-level directory of a DCIM card holds
+// the camera's own data (AVCHD structures, print orders) and not media.
+func isHousekeeping(name string) bool {
+	return strings.EqualFold(name, "PRIVATE") || strings.EqualFold(name, "MISC")
 }
 
 // Scan walks root and returns every classified media file. Junk is skipped
 // silently; symlinks are not followed; a read error anywhere stops the
 // scan, because an unreadable card is something to report, not work around.
+// On a DCIM source the top-level PRIVATE and MISC directories are skipped.
 func Scan(root string, c *Classifier) (Result, error) {
 	root = filepath.Clean(root)
 	res := Result{Shape: DetectShape(root)}
-	start := root
-	if res.Shape == DCIM {
-		start = dcimDir(root)
-	}
-	err := filepath.WalkDir(start, func(p string, d fs.DirEntry, err error) error {
+	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 		name := d.Name()
-		if p != start && IsJunk(name) {
+		if p != root && IsJunk(name) {
 			if d.IsDir() {
 				return filepath.SkipDir
 			}
 			return nil
+		}
+		if d.IsDir() && res.Shape == DCIM && filepath.Dir(p) == root && isHousekeeping(name) {
+			return filepath.SkipDir
 		}
 		if d.IsDir() || !d.Type().IsRegular() {
 			return nil

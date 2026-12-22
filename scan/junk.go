@@ -19,13 +19,14 @@ var junkNames = map[string]bool{
 
 // IsJunk reports whether a file or directory basename is a platform
 // artefact to ignore. AppleDouble files (._name), Blackmagic Cloud sync
-// state (.blackmagicsync-*) and mediamanager's own .partial files count
+// state (.blackmagicsync-*), clips deleted in a Blackmagic camera
+// (.BlackmagicDeletedItemsTmp) and mediamanager's own .partial files count
 // as junk too.
 func IsJunk(name string) bool {
 	if junkNames[name] {
 		return true
 	}
-	if strings.HasPrefix(name, "._") || strings.HasPrefix(name, ".blackmagicsync") {
+	if strings.HasPrefix(name, "._") || strings.HasPrefix(name, ".blackmagicsync") || name == ".BlackmagicDeletedItemsTmp" {
 		return true
 	}
 	return strings.HasSuffix(name, ".partial")

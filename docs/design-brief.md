@@ -166,11 +166,11 @@ The catalog is owned by whichever process is running; phase 1 is single-process 
 
 ## Sources and scanning
 
-A source is any mounted directory. Two shapes are recognised, and the shape only changes *where* the scanner looks, never how a file is routed:
+A source is any mounted directory. Two shapes are recognised, and the shape only changes which directories the scanner skips, never how a file is routed. A card used in both sorts of camera has both layouts at once, so the whole volume is walked either way:
 
 #### DCIM (Design rule for Camera File system)
 
-Lumix, Hasselblad X2D II, Leica Q3. Walk `DCIM/*/`. Lumix also writes `PRIVATE/AVCHD/` for AVCHD, which is skipped unless configured. Sidecars (`.XML`, `.THM`, `.LRV`) are ignored in phase 1.
+Lumix, Hasselblad X2D II, Leica Q3. Stills and clips are in `DCIM/*/`; clips outside `DCIM/` are picked up as on a flat card. The top-level `PRIVATE/` (Lumix writes AVCHD there) and `MISC/` are skipped. Sidecars (`.XML`, `.THM`, `.LRV`) are ignored in phase 1.
 
 #### Flat
 
