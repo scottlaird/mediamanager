@@ -46,7 +46,6 @@ func TestScanDCIM(t *testing.T) {
 		"MISC/AUTPRINT.MRK",
 		"PRIVATE/AVCHD/BDMV/STREAM/00001.MTS",
 		".Spotlight-V100/store.db",
-		"clip-at-root.mp4", // ignored on a DCIM card: only DCIM/ is scanned
 	)
 	res, err := Scan(root, DefaultClassifier())
 	if err != nil {
@@ -77,6 +76,45 @@ func TestScanDCIM(t *testing.T) {
 	}
 	if x := res.Files[2]; x.Role != Sidecar || x.Ext != "xmp" || x.Base() != "P1000123" {
 		t.Errorf("XMP = %+v", x)
+	}
+}
+
+// A card used in both a stills camera and a cinema camera has clips at the
+// root beside DCIM/.
+func TestScanDCIMWithRootClips(t *testing.T) {
+	root := t.TempDir()
+	mkTree(t, root,
+		"DCIM/113_PANA/P1134345.RW2",
+		"DCIM/PRIVATE/P1134346.RW2", // only top-level housekeeping is skipped
+		"A034_12120549_C001.braw",
+		"A034_12120549_C001.sidecar",
+		"._A034_12120549_C001.braw",
+		"Proxy/A034_12120549_C001.mp4",
+		"reel2/A034_12120551_C002.braw",
+		"PRIVATE/PANA_GRP/001.MP4",
+		"misc/print.jpg",
+		".BlackmagicDeletedItemsTmp/old.braw",
+	)
+	res, err := Scan(root, DefaultClassifier())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Shape != DCIM {
+		t.Errorf("shape = %v, want DCIM", res.Shape)
+	}
+	want := []string{
+		"A034_12120549_C001.braw",
+		"A034_12120549_C001.sidecar",
+		"DCIM/113_PANA/P1134345.RW2",
+		"DCIM/PRIVATE/P1134346.RW2",
+		"Proxy/A034_12120549_C001.mp4",
+		"reel2/A034_12120551_C002.braw",
+	}
+	if got := rels(res.Files); !reflect.DeepEqual(got, want) {
+		t.Errorf("files = %v, want %v", got, want)
+	}
+	if len(res.Unrecognised) != 0 {
+		t.Errorf("unrecognised = %v, want none", res.Unrecognised)
 	}
 }
 
